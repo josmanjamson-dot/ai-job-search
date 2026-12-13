@@ -139,6 +139,7 @@ documents/diagramas/
 # Personalized skill extracts: candidate provenance/todo, not framework docs.
 .claude/skills/job-application-assistant/01-changelog.md
 .claude/skills/job-application-assistant/07-todo.md
+docs/TOKEN_OPTIMIZATION_PLAN.md
 
 # Brainstorm mockups (superpowers visual companion) - never ship
 .superpowers/
