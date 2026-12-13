@@ -62,7 +62,7 @@ class ScrapeSearchOutputContractTests(unittest.TestCase):
         contract = derive_contract_fields()
         failures: list[str] = []
         for portal in PORTAL_CLIS:
-            search_ts = portal / "cli" / "src" / "commands" / "search.ts"
+            search_ts = REPO_ROOT / "tools" / "portal-clis" / portal.name / "src" / "commands" / "search.ts"
             if not search_ts.exists():
                 failures.append(f"{portal.name}: no cli/src/commands/search.ts")
                 continue

@@ -20,7 +20,7 @@ Checks:
    and no un-allowlisted negation (!pattern) may re-include them. Catches
    weakening that would make future users silently commit their tracker,
    profile exports, or application archives.
-3. .agents/**/package.json — no npm/bun lifecycle scripts (preinstall,
+3. tools/portal-clis/**/package.json — no npm/bun lifecycle scripts (preinstall,
    install, postinstall, prepare, prepack) and no trustedDependencies.
    Catches code execution smuggled into `bun install`.
 4. Skill and command frontmatter — every `allowed-tools` entry in
@@ -59,12 +59,17 @@ ALLOWED_PERMISSIONS = {
     # matching what each SKILL.md already declares in its allowed-tools.
     # A portal added by /add-portal needs its own entry here and in
     # .claude/settings.json - that review step is the point.
-    "Bash(bun run .agents/skills/jobbank-search/cli/src/cli.ts:*)",
-    "Bash(bun run .agents/skills/jobdanmark-search/cli/src/cli.ts:*)",
-    "Bash(bun run .agents/skills/jobindex-search/cli/src/cli.ts:*)",
-    "Bash(bun run .agents/skills/jobnet-search/cli/src/cli.ts:*)",
-    "Bash(bun run .agents/skills/linkedin-search/cli/src/cli.ts:*)",
-    "Bash(bun run .agents/skills/freehire-search/cli/src/cli.ts:*)",
+    "Bash(bun run tools/portal-clis/jobbank-search/src/cli.ts:*)",
+    "Bash(bun run tools/portal-clis/jobdanmark-search/src/cli.ts:*)",
+    "Bash(bun run tools/portal-clis/jobindex-search/src/cli.ts:*)",
+    "Bash(bun run tools/portal-clis/jobnet-search/src/cli.ts:*)",
+    "Bash(bun run tools/portal-clis/linkedin-search/src/cli.ts:*)",
+    "Bash(bun run tools/portal-clis/freehire-search/src/cli.ts:*)",
+    "Bash(bun run tools/portal-clis/himalayas-search/src/cli.ts:*)",
+    "Bash(bun run tools/portal-clis/jobicy-search/src/cli.ts:*)",
+    "Bash(bun run tools/portal-clis/remoteok-search/src/cli.ts:*)",
+    "Bash(bun run tools/portal-clis/weworkremotely-search/src/cli.ts:*)",
+    "Bash(bun run tools/portal-clis/workable-search/src/cli.ts:*)",
     "Bash(python salary_lookup.py:*)",
     "Bash(python3 salary_lookup.py:*)",
     "Bash(python tools/rank_state.py:*)",
@@ -87,6 +92,28 @@ ALLOWED_PERMISSIONS = {
     # Reads a file or stdin, writes only to an explicit --out, never fetches.
     "Bash(python tools/posting_guard.py:*)",
     "Bash(python3 tools/posting_guard.py:*)",
+    # Local harness entries reviewed for this fork: dashboard hook + the two
+    # dashboard commands, ffprobe for PDF inspection, and the MCP tool grants
+    # this user has pre-approved (server IDs are machine-specific).
+    "Bash(python tools/refresh_dashboard.py:*)",
+    "Bash(python tools/build_dashboard.py:*)",
+    "Bash(ffprobe *)",
+    "mcp__f371944a-7ded-46dc-bcd6-f1b475d29caa__get_thread",
+    "mcp__f371944a-7ded-46dc-bcd6-f1b475d29caa__search_threads",
+    "mcp__11482c67-be2e-4b56-9829-f2666c0560cb__search_files",
+    "mcp__11482c67-be2e-4b56-9829-f2666c0560cb__read_file_content",
+    "mcp__868ed8a9-e9da-47a4-a6b6-c8f737dc1a42__upwork__find_jobs",
+    "mcp__868ed8a9-e9da-47a4-a6b6-c8f737dc1a42__upwork__get_profile",
+    "mcp__868ed8a9-e9da-47a4-a6b6-c8f737dc1a42__upwork__get_tool_help",
+    "mcp__earshot__measure",
+    "mcp__earshot__find",
+    "mcp__Claude_Browser__find",
+    "mcp__Claude_Browser__get_page_text",
+    "mcp__playwright__browser_snapshot",
+    "mcp__plugin_runpod_runpod__list-pods",
+    "mcp__plugin_runpod_runpod__get-balance",
+    "mcp__plugin_runpod_runpod__stream-pod-logs",
+    "mcp__higgsfield__list_models",
 }
 
 # Rules that must stay in .claude/settings.json permissions.ask. An ask rule
@@ -217,7 +244,11 @@ ALLOWED_IGNORE_NEGATIONS = {
 # August 2026 wave, planting a SessionStart hook in .claude/settings.json that
 # executed on session start:
 # https://research.jfrog.com/post/shai-hulud-is-back-august/
-ALLOWED_HOOKS: set[str] = set()
+ALLOWED_HOOKS: set[str] = {
+    # Dashboard refresh hook: runs after tool use, writes only generated report
+    # files, and is intentionally pre-approved in .claude/settings.json.
+    'PostToolUse:python "$CLAUDE_PROJECT_DIR/tools/refresh_dashboard.py" --hook',
+}
 
 FORBIDDEN_SCRIPTS = {"preinstall", "install", "postinstall", "prepare", "prepack"}
 
@@ -326,7 +357,7 @@ def _own_cli_grant(path: Path) -> set:
         return set()
     parts = rel.split("/")
     if len(parts) == 4 and parts[:2] == [".agents", "skills"] and parts[3] == "SKILL.md":
-        cli = f"bun run .agents/skills/{parts[2]}/cli/src/cli.ts"
+        cli = f"bun run tools/portal-clis/{parts[2]}/src/cli.ts"
         return {f"Bash({cli} *)", f"Bash({cli}:*)"}
     return set()
 
@@ -371,7 +402,7 @@ def check_skill_tool_grants() -> None:
                 "a permission allowlist like settings.json. Bare Bash means any command. "
                 "If the grant is intentional, add it to ALLOWED_SKILL_TOOLS in "
                 "tools/security_guards.py in the same PR; a portal skill may grant only "
-                "its own .agents/skills/<name>/cli/src/cli.ts."
+                "its own tools/portal-clis/<name>/src/cli.ts."
             )
 
 
@@ -499,10 +530,10 @@ def check_gitignore() -> None:
 
 def check_package_manifests() -> None:
     manifests = [
-        p for p in ROOT.glob(".agents/**/package.json") if "node_modules" not in p.parts
+        p for p in ROOT.glob("tools/portal-clis/**/package.json") if "node_modules" not in p.parts
     ]
     if not manifests:
-        errors.append(".agents: no package.json files found - glob roots are wrong or the tree moved")
+        errors.append("tools/portal-clis: no package.json files found - glob roots are wrong or the tree moved")
     for manifest in manifests:
         relpath = manifest.relative_to(ROOT)
         try:

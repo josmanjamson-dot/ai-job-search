@@ -68,7 +68,7 @@ bun run src/cli.ts search --category devops --country DE --jobage 14 --format ta
 bun run src/cli.ts detail golang-zensar-2bxu6dxm --format plain
 ```
 
-See `../SKILL.md` for the full flag reference and the hosted-dependency note.
+See `../../.agents/skills/freehire-search/SKILL.md` for the full flag reference and the hosted-dependency note.
 
 ## Search flags
 

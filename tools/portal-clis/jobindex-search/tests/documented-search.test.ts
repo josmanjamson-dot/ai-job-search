@@ -48,7 +48,7 @@ async function search(args: string[]): Promise<URL[]> {
 }
 
 test.each(["LF", "CRLF"])("the skill's posted-today example runs through the real search CLI with %s newlines", async (lineEnding) => {
-  const source = await Bun.file(join(import.meta.dir, "../../SKILL.md")).text();
+  const source = await Bun.file(join(import.meta.dir, "../../../../.agents/skills/jobindex-search/SKILL.md")).text();
   const checkout = source.replace(/\r\n/g, "\n").replace(/\n/g, lineEnding === "CRLF" ? "\r\n" : "\n");
   expect(checkout.includes("\r\n")).toBe(lineEnding === "CRLF");
   const skill = checkout.replace(/\r\n/g, "\n");

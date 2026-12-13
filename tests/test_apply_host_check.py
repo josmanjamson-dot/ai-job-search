@@ -9,8 +9,8 @@ Pins the invariants from the maintainer design in issue #431:
 
 The installed-portal half is derived, not copied (#497). Rule 1 in apply.md
 defines an installed portal as "any configured job portal in `.agents/skills/`",
-so the source of truth is the skills tree: the host literals in each
-`*-search/cli/src/**/*.ts`. A hand-copied set in this file went stale the moment
+so the source of truth is the skills tree and its CLIs: the host literals in
+`tools/portal-clis/<name>/src/**/*.ts`. A hand-copied set in this file went stale the moment
 a portal was added or dropped, and a new portal CLI fetching from a host the
 copy lacked had its postings classified "unverified" with no test failing.
 The ATS apex list stays the fixed set it is.
@@ -38,10 +38,12 @@ def installed_portal_skills() -> list[Path]:
 
     Rule 1 says "configured job portal in `.agents/skills/`" - a portal that is
     installed but `enabled: false` for /scrape is still a legitimate board for
-    a posting the user pastes into /apply, so discovery is by installation.
+    a posting the user pastes into /apply, so discovery is by installation. The
+    skill lives in `.agents/skills/`; its CLI lives in `tools/portal-clis/`.
     """
     return sorted(
-        d for d in SKILLS_DIR.glob("*-search") if (d / "cli" / "src").is_dir()
+        d for d in SKILLS_DIR.glob("*-search")
+        if (REPO / "tools" / "portal-clis" / d.name / "src").is_dir()
     )
 
 
@@ -62,7 +64,7 @@ def portal_hosts(skill_dir: Path) -> set[str]:
     with the latter; postings link to both).
     """
     hosts: set[str] = set()
-    for source in (skill_dir / "cli" / "src").rglob("*.ts"):
+    for source in ((REPO / "tools" / "portal-clis" / skill_dir.name / "src").rglob("*.ts")):
         for host in HOST_LITERAL.findall(source.read_text(encoding="utf-8")):
             host = host.lower()
             if host in NON_PORTAL_HOSTS:
@@ -127,15 +129,22 @@ def classify_posting_host(url_str: str, installed_portals: set[str] | None = Non
     if not host:
         return "unverified", ""
 
-    # Check installed portal boards (exact match or subdomain match)
+    # Workable's ATS job paths (/j/...) are official ATS; other paths on the
+    # same subdomain are the workable job board, which is an installed portal.
+    workable_ats_path = host in ("apply.workable.com", "www.apply.workable.com") or host.endswith(".apply.workable.com")
+    workable_ats_path = workable_ats_path and "/j/" in (parsed.path or "")
+    ats_apexes = {a for a in KNOWN_ATS_APEXES if not (a == "workable.com" and not workable_ats_path and host.endswith(".workable.com"))}
+
+    # ATS first: an ATS subdomain wins even when it sits under a portal apex
+    # (apply.workable.com/j/789 is Workable's ATS, not the job-board origin).
+    for apex in ats_apexes:
+        if host == apex or host.endswith(f".{apex}"):
+            return "official_ats", host
+
+    # Then installed portal boards (exact apex or subdomain match).
     for portal in installed_portals:
         if host == portal or host.endswith(f".{portal}"):
             return "installed_portal", host
-
-    # Check known official ATS apexes (exact match or subdomain match)
-    for apex in KNOWN_ATS_APEXES:
-        if host == apex or host.endswith(f".{apex}"):
-            return "official_ats", host
 
     return "unverified", host
 
@@ -260,7 +269,7 @@ class InstalledPortalsAreVerifiedTests(unittest.TestCase):
             with self.subTest(portal=skill.name):
                 self.assertTrue(
                     portal_hosts(skill),
-                    f"{skill.name}/cli/src has no host literal - the classifier cannot verify its postings",
+                    f"tools/portal-clis/{skill.name}/src has no host literal - the classifier cannot verify its postings",
                 )
 
     def test_every_installed_portals_host_classifies_as_installed_portal(self):
@@ -315,7 +324,7 @@ class InstalledPortalsAreVerifiedTests(unittest.TestCase):
                         resolved = resolve_portal_skill(test_url)
                         self.assertIsNotNone(resolved, f"failed to resolve skill for {test_url}")
                         self.assertEqual(resolved.name, skill.name)
-                        self.assertTrue((resolved / "cli" / "src" / "cli.ts").is_file())
+                        self.assertTrue((REPO / "tools" / "portal-clis" / resolved.name / "src" / "cli.ts").is_file())
 
     def test_resolve_portal_skill_returns_none_for_non_portal_urls(self):
         unrelated = [

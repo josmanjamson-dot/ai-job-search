@@ -48,6 +48,15 @@ Read `search-queries.md` (this directory) for the search strategy. By default, r
 
 **Use the installed CLI tools as the primary search mechanism.** Fall back to `WebSearch` only for portals that do not have a CLI skill, or if `bun` is unavailable on the system.
 
+**Required search stack (general rule).** For any job application, offer search, or scraping task, run all of the following in addition to the normal CLI/default search:
+
+- **Scrapling MCP (`scrapling`)** — page fetching and JavaScript rendering.
+- **Upwork MCP (`Upwork`)** — Upwork marketplace search and reading (read-only).
+- **FreeHire MCP (`freehire`)** — FreeHire search and reading (read-only).
+- **The normal CLI/default search** — LinkedIn and any default method from `search-queries.md`.
+
+Use only the enabled read/search tools. Do not send messages, submit proposals, apply, save jobs, or change profiles from these connectors. Combine the results, dedupe them, and tag each hit with its source/tool. If a connector is not connected, record `skipped (not connected): <name>` and continue; do not silently substitute another source. This stack is required for `/scrape`, `/rank`, `/apply` search steps, and any offer search.
+
 #### 1a. Check bun availability
 
 ```bash
@@ -59,6 +68,8 @@ If this fails (bun not installed), skip to **1c (WebSearch fallback)** for all p
 #### 1b. Run CLI tools (primary — run these in parallel where possible)
 
 Discover all installed portal CLI skills by reading every `SKILL.md` found under `.agents/skills/*/SKILL.md`. Each file documents that portal's exact CLI flags and usage examples. **Use each portal's own documented interface — do not guess flags.** This approach automatically includes any new portals added via `/add-portal` without requiring changes to this file.
+
+Skip any skill directory whose frontmatter has `portal: false` or `kind: application`; those are workflow skills, not portals. Do not run them or list them as portals.
 
 **Honor the `enabled` toggle.** A portal is enabled unless its `SKILL.md` frontmatter sets `enabled: false` (a missing key means enabled — the default). Skip each disabled portal and record it for the Step 5 summary. A fork can thus keep a portal installed but sit out a run without deleting its directory.
 
@@ -85,6 +96,16 @@ Use the site-specific query strings from `search-queries.md` directly as WebSear
 
 Tag each fallback result as WebSearch-sourced, keeping the portal tag when the fallback stands in for an installed portal whose CLI failed. Step 4 persists this as the entry's `source`, and Step 5 reports which portals ran on the fallback this run.
 
+#### 1d. MCP job sources (official API connectors — required)
+
+Run all three MCP sources in addition to the CLI search, every time:
+
+- **Scrapling (`scrapling`)** — use `make_request` for static pages and `browser_fetch_once` for JavaScript-rendered pages. For a specific posting URL, Scrapling is the preferred fetcher when the page is JS-heavy or WebFetch is rejected; still follow the `09-web-research.md` escalation order for robots/403/login and prefer the employer's own posting.
+- **Upwork (`Upwork`)** — Upwork marketplace search/reading with the read-only recipe in `search-queries.md` ("Upwork" section): title searches, client-side 14-day filter, `get` only for promising rows. Tag results with portal `upwork-mcp` and source `mcp`.
+- **FreeHire (`freehire`)** — FreeHire search/reading using the same read-only approach. Tag results with portal `freehire-mcp` and source `mcp`.
+
+Use read tools only — never send messages, submit proposals, save jobs, or change the profile from `/scrape`. If a connector is not connected, add a `skipped (not connected): <name>` line to the Step 5 summary instead of falling back to scraping that platform. If Scrapling is not connected, record it and use the existing `fetch_page.py`/`WebFetch` fallback only for page content, with the gap noted.
+
 ### Step 2: Fetch & Parse
 
 For each promising result from Step 1:
@@ -106,7 +127,7 @@ proof the posting is open; deadlines and dead URLs remain `/rank`'s job.
 
 **From WebSearch results:** Use `WebFetch` on the posting URL and extract the same
 fields manually. If it returns HTTP 403, retry with browser headers via `python3 tools/fetch_page.py` per
-`.claude/skills/job-application-assistant/09-web-research.md` before giving up — most
+`.claude/skills/job-application-assistant/09-web-research.md` (read only its `## Escalation order` section, and only on a 403) before giving up — most
 bank and corporate sites reject WebFetch's user agent while serving browsers normally.
 
 **Store a URL that actually resolves to the posting.** A listing-page URL with a
@@ -115,6 +136,8 @@ returns unrelated job titles, which makes every later `/rank` and `/apply` run f
 that entry. When WebSearch only yields a listing page, search the employer's own careers
 site for the role and store that URL instead, or drop the candidate rather than saving a
 fragment link.
+
+If freehire-search returns a result with an empty `url`, build `https://freehire.me/jobs/<id>` from its `id` slug, check it with `detail`, and report the portal as degraded.
 
 For every candidate:
 - Skip if the URL matches any existing `job_scraper/seen_jobs.json` entry, regardless of
@@ -131,7 +154,7 @@ If two or more results in this run's pool (from the same company, or sharing the
 
 ### Step 3: Quick Fit Assessment
 
-For each new job, do a rapid fit check (NOT the full evaluation from `04-job-evaluation.md` - just a quick signal):
+For each new job, do a rapid fit check (NOT the full evaluation from `04-job-evaluation.md` - just a quick signal). If you need 04 at all, read only its `## Eligibility Gate`, `## Language Gate` and `## Thresholds` sections (anchors via `grep -n "^## "`, then a ranged Read to the next `## `); /scrape needs no other skill file:
 
 - **High match**: Role directly involves your core skills
 - **Medium match**: Role is adjacent to your experience
@@ -165,7 +188,7 @@ It prints one line: the canonical key for that posting. The key must be a pure f
       "fit": "high/medium/low",
       "status": "new/skipped/ranked/expired/unreachable",
       "portal": "<source portal skill, e.g. jobindex-search>",
-      "source": "cli/websearch"
+      "source": "cli/websearch/mcp"
     }
   }
 }
@@ -173,7 +196,7 @@ It prints one line: the canonical key for that posting. The key must be a pure f
 
 The `portal` field records which CLI skill produced the job (results are already tagged per portal in Step 1b - persist that tag here). Entries written before this field existed lack it; the health check (Step 4.75) attributes those by matching the URL's domain against each portal's base URL, so do not backfill.
 
-The `source` field records which mechanism produced the entry: `cli` for Step 1b portal-CLI output, `websearch` for the Step 1c fallback. This is what keeps a ghost-job report diagnosable after the run's summary is gone: a stored entry whose URL later resolves to nothing (or to a different job) reads very differently depending on whether it came from live CLI output or from a search index that can be weeks stale - and a presented job with no entry here at all points at fabrication, which Rule 1 forbids. Entries written before this field existed lack it; never backfill it - the mechanism was not recorded.
+The `source` field records which mechanism produced the entry: `cli` for Step 1b portal-CLI output, `websearch` for the Step 1c fallback, and `mcp` for results from the required Scrapling/Upwork/FreeHire MCPs. This is what keeps a ghost-job report diagnosable after the run's summary is gone: a stored entry whose URL later resolves to nothing (or to a different job) reads very differently depending on whether it came from live CLI output, a stale search index, or an MCP tool - and a presented job with no entry here at all points at fabrication, which Rule 1 forbids. Entries written before this field existed lack it; never backfill it - the mechanism was not recorded.
 
 `/rank` extends this schema additively: ranked entries also carry `rank_score` (0–100 overall score), `rank_verdict` (fit band, e.g. "strong fit"), `rank_date` (ISO date of ranking), the veto fields `location_verdict` and `language_gate` (both PASS/FAIL/FLAG) with `language_note` (the quoted requirement explaining a non-PASS), and `strengths`/`gaps` (1-3 verbatim bullets each, copied from the scoring agent's findings). The `status` field is set to `"ranked"`. Do not drop any of these fields when re-writing entries. Entries ranked before `strengths`/`gaps` existed simply lack them; readers tolerate their absence and never backfill by guessing. Entries ranked before the verdict rename may carry a legacy PASS/FAIL/FLAG string in `location` - read that as the verdict when `location_verdict` is absent; in fresh entries `location` is always a place, never a verdict.
 
@@ -214,7 +237,7 @@ Scraper-based portal CLIs rot silently: when a portal changes its markup, the pa
 
 **Free pass (no extra requests).** For each enabled portal that ran in Step 1b:
 
-- **Degraded scan:** inspect the results it returned this run. Flags: `company` null or empty on every result, empty titles, undecoded entities (`&amp;`) or HTML fragments in titles, URLs that do not point at the portal. Any of these means the parser is half-working and `/scrape` is silently collecting junk.
+- **Degraded scan:** inspect the results it returned this run. Flags: `company` null or empty on every result, empty titles, empty or null `url`, undecoded entities (`&amp;`) or HTML fragments in titles, URLs that do not point at the portal. Any of these means the parser is half-working and `/scrape` is silently collecting junk.
 - **Yield history:** if the portal returned zero results across all of this run's queries, check whether `job_scraper/seen_jobs.json` holds prior entries from it (via the `portal` field, or by matching URL domains for entries predating the field). A portal that produced jobs on earlier runs and produces nothing now is suspect - the same queries worked before.
 
 **Escalation (bounded, on suspicion only).** A suspect portal gets **one** sentinel probe: run its documented `search` with the example query from its own SKILL.md (that query provably worked when the skill was registered), the portal's limit flag capped at 3, `--format json`. If that returns nothing, retry **once** with a single common word. Only then is the verdict **broken**. A 429 or block page is **never** evidence of breakage - record the portal as **inconclusive (rate-limited)**, back off, and do not retry.

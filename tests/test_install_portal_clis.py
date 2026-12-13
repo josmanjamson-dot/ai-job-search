@@ -32,8 +32,8 @@ class FakeRun:
         self.fail = set(fail)
 
     def __call__(self, argv, cwd):
-        self.calls.append(Path(cwd).parent.name)
-        return subprocess.CompletedProcess(argv, 1 if Path(cwd).parent.name in self.fail else 0)
+        self.calls.append(Path(cwd).name)
+        return subprocess.CompletedProcess(argv, 1 if Path(cwd).name in self.fail else 0)
 
 
 class InstallPortalClis(unittest.TestCase):
@@ -43,7 +43,7 @@ class InstallPortalClis(unittest.TestCase):
         self.root = Path(directory.name)
 
     def add_cli(self, name, manifest=None):
-        cli = self.root / ".agents" / "skills" / name / "cli"
+        cli = self.root / "tools" / "portal-clis" / name
         cli.mkdir(parents=True)
         (cli / "package.json").write_text(json.dumps(manifest or {"name": name}), encoding="utf-8")
         return cli
@@ -53,12 +53,12 @@ class InstallPortalClis(unittest.TestCase):
         self.add_cli("linkedin-search")
         self.add_cli("my-market-search")
         (self.root / ".agents" / "skills" / "no-cli-skill").mkdir(parents=True)
-        self.assertEqual([p.parent.name for p in discover(self.root)], ["linkedin-search", "my-market-search"])
+        self.assertEqual([p.name for p in discover(self.root)], ["linkedin-search", "my-market-search"])
 
     def test_discovery_matches_the_shipped_tree(self):
-        shipped = sorted(p.parent.parent.name for p in REPO_ROOT.glob(".agents/skills/*/cli/package.json"))
+        shipped = sorted(p.parent.name for p in REPO_ROOT.glob("tools/portal-clis/*/package.json"))
         self.assertTrue(shipped)
-        self.assertEqual([p.parent.name for p in discover()], shipped)
+        self.assertEqual([p.name for p in discover()], shipped)
 
     def test_lifecycle_script_is_skipped_not_run(self):
         self.add_cli("safe-search")
@@ -90,7 +90,7 @@ class InstallPortalClis(unittest.TestCase):
         )
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
         for cli in discover():
-            self.assertIn(f"would install  {cli.parent.name}", proc.stdout)
+            self.assertIn(f"would install  {cli.name}", proc.stdout)
 
 
 if __name__ == "__main__":

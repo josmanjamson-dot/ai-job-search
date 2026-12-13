@@ -59,7 +59,7 @@ def check_skill(path: Path) -> None:
             target = match.group(1).rstrip("*")
             if not target or target.endswith("/"):
                 continue
-            # Targets may contain globs (e.g. .agents/skills/*/cli/src/cli.ts);
+            # Targets may contain globs (e.g. tools/portal-clis/*/src/cli.ts);
             # require at least one existing file to match.
             if "*" in target:
                 if not list(ROOT.glob(target)) and not list((ROOT / ".agents").glob(target)):

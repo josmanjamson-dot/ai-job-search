@@ -86,7 +86,7 @@ These conventions are what make portal skills interchangeable for `/scrape` and 
 
 ### File specifics
 
-- **`SKILL.md` frontmatter:** `name`, `version: 1.0.0`, a `description` written for skill triggering - it must name the portal, the market, and include trigger phrases in English **and** the market's language; `context: fork`; `allowed-tools: Bash(bun run .agents/skills/<name>/cli/src/cli.ts *)`.
+- **`SKILL.md` frontmatter:** `name`, `version: 1.0.0`, a `description` written for skill triggering - it must name the portal, the market, and include trigger phrases in English **and** the market's language; `context: fork`; `allowed-tools: Bash(bun run tools/portal-clis/<name>/src/cli.ts *)`.
 - **`SKILL.md` body:** what the skill searches, the personal-use warning if Step 2 found terms restrictions, command reference with flags, 4-6 usage examples using the user's market (real cities, realistic roles), output-format table, and a Notes section recording portal quirks found in Step 2. If Step 2.5 found the portal needs a credential, add a **Setup** section naming the service, the exact environment variable to export, and the fact that every call is billed - stated where the user reads it before running the skill, not after.
 - **`url-reference.md`:** the endpoints, parameters table, and response-structure notes from Step 2 - this is the file a future maintainer needs when the portal changes its markup.
 - **`package.json`:** name `<portal>-cli`, `"type": "module"`, scripts `start`, `test` (`bun test --timeout 30000`), and `typecheck` (`tsc --noEmit`); dev-only dependencies in the zero-dependency default.
@@ -100,7 +100,7 @@ Never register a portal skill that has not returned real results. Markup assumpt
 
 1. Install dev types and typecheck:
    ```bash
-   cd .agents/skills/<name>/cli && bun install && bun run typecheck
+   cd tools/portal-clis/<name> && bun install && bun run typecheck
    ```
 2. Run the live search with the user's test query:
    ```bash
@@ -123,15 +123,15 @@ Do not proceed to Step 5 until search, detail, and tests all pass.
 
 1. Ask whether the user wants the new portal added to their `/scrape` search strategy. If yes:
    - The portal CLI itself is already picked up automatically by `/scrape` (it discovers `.agents/skills/*/SKILL.md`) — no further wiring is needed for CLI search/detail.
-   - **Pre-approval is per portal and deliberate.** `/scrape` runs the CLI through Bash, and the only standing grants are the per-portal entries in `.claude/settings.json`. Add `Bash(bun run .agents/skills/<name>/cli/src/cli.ts:*)` to `permissions.allow` there **and** to `ALLOWED_PERMISSIONS` in `tools/security_guards.py` in the same commit - the guard fails the fork's CI on a settings entry it does not know, which is the review step working as intended. Until both are in place, `/scrape` prompts on each call of this portal's CLI; the generated `SKILL.md`'s own `allowed-tools` line covers only turns that invoke that skill directly.
+   - **Pre-approval is per portal and deliberate.** `/scrape` runs the CLI through Bash, and the only standing grants are the per-portal entries in `.claude/settings.json`. Add `Bash(bun run tools/portal-clis/<name>/src/cli.ts:*)` to `permissions.allow` there **and** to `ALLOWED_PERMISSIONS` in `tools/security_guards.py` in the same commit - the guard fails the fork's CI on a settings entry it does not know, which is the review step working as intended. Until both are in place, `/scrape` prompts on each call of this portal's CLI; the generated `SKILL.md`'s own `allowed-tools` line covers only turns that invoke that skill directly.
    - Optionally add WebSearch/`site:` placeholder queries for that board in `.claude/skills/job-scraper/search-queries.md` (use the `[YOUR_JOB_BOARD]` style placeholders already there) so the fallback path still covers the board if the CLI is unavailable.
 2. Remind the user to add the install line for their own records if they maintain a fork README:
    ```bash
-   cd .agents/skills/<name>/cli && bun install && cd ../../../..
+   cd tools/portal-clis/<name> && bun install && cd ../../../..
    ```
    (Skip if the skill is zero-dependency and they don't care about typecheck types.)
 3. Note that the skill auto-triggers from its `SKILL.md` description - no other wiring is needed.
-4. CI coverage is also automatic: the `cli-checks` job discovers every `.agents/skills/*/cli/package.json`, so the new CLI's `typecheck` and `test` scripts run on every push to the fork without editing the workflow.
+4. CI coverage is also automatic: the `cli-checks` job discovers every `tools/portal-clis/*/package.json`, so the new CLI's `typecheck` and `test` scripts run on every push to the fork without editing the workflow.
 
 ---
 
@@ -141,11 +141,11 @@ Present a summary:
 
 > **Portal skill `<name>` generated and verified.**
 >
-> - Files: `.agents/skills/<name>/` (SKILL.md, url-reference.md, CLI with tests)
+> - Files: `.agents/skills/<name>/` (SKILL.md, url-reference.md) and `tools/portal-clis/<name>/` (CLI, tests)
 > - Live test: `search "<test query>"` returned <N> results; `detail` verified on one posting
 > - Data source: <endpoint summary>; <personal-use warning noted, if applicable>
 >
-> Try it: `bun run .agents/skills/<name>/cli/src/cli.ts search -q "<test query>" --format table`
+> Try it: `bun run tools/portal-clis/<name>/src/cli.ts search -q "<test query>" --format table`
 >
 > Per upstream policy, market-specific skills like this live in your fork rather than being PR'd upstream. If the portal changes its markup later, `url-reference.md` records the parsing anchors to update.
 

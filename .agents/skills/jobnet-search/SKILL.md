@@ -19,7 +19,7 @@ description: >
   ansøgningsfrist, søg efter job, full time job denmark, part time job denmark.
 context: fork
 enabled: false  # Danish demo portal - ships opt-in; /setup enables it when your market is Denmark, or set true here yourself
-allowed-tools: Bash(bun run .agents/skills/jobnet-search/cli/src/cli.ts *)
+allowed-tools: Bash(bun run tools/portal-clis/jobnet-search/src/cli.ts *)
 ---
 
 # Jobnet-Search Skill
@@ -46,7 +46,7 @@ Invoke this skill when the user wants to:
 ### Search for job ads
 
 ```bash
-bun run .agents/skills/jobnet-search/cli/src/cli.ts search [flags]
+bun run tools/portal-clis/jobnet-search/src/cli.ts search [flags]
 ```
 
 Key flags:
@@ -67,7 +67,7 @@ Key flags:
 ### Full job ad detail
 
 ```bash
-bun run .agents/skills/jobnet-search/cli/src/cli.ts detail <jobAdId> [--format json|plain]
+bun run tools/portal-clis/jobnet-search/src/cli.ts detail <jobAdId> [--format json|plain]
 ```
 
 `jobAdId` is the UUID from `search` results (the `jobAdId` field, also emitted as `id`, the portal-contract name every search CLI shares). Returns the complete job
@@ -76,7 +76,7 @@ description, contact persons, application deadline, employer details, and direct
 ### Search occupation types
 
 ```bash
-bun run .agents/skills/jobnet-search/cli/src/cli.ts occupations --search-string <text> [--per-page <n>]
+bun run tools/portal-clis/jobnet-search/src/cli.ts occupations --search-string <text> [--per-page <n>]
 ```
 
 Use this to discover ESCO occupation identifiers before passing them to `search` with
@@ -86,7 +86,7 @@ taxonomy: an occupation UUID passed there matches no ads.
 ### Typeahead suggestions
 
 ```bash
-bun run .agents/skills/jobnet-search/cli/src/cli.ts suggestions --query <text> [--limit <n>]
+bun run tools/portal-clis/jobnet-search/src/cli.ts suggestions --query <text> [--limit <n>]
 ```
 
 Returns Danish job title autocomplete strings. Useful for exploring valid Danish
@@ -100,9 +100,9 @@ job titles before constructing a `search` query.
 term or ESCO identifier before running a `search`:
 
 ```bash
-bun run .agents/skills/jobnet-search/cli/src/cli.ts suggestions --query "syge"
-bun run .agents/skills/jobnet-search/cli/src/cli.ts occupations --search-string "sygeplejerske"
-bun run .agents/skills/jobnet-search/cli/src/cli.ts search --occupation http://data.star.dk/esco/occupation/56f5d45c-ce48-43ac-9720-34831a1c8302
+bun run tools/portal-clis/jobnet-search/src/cli.ts suggestions --query "syge"
+bun run tools/portal-clis/jobnet-search/src/cli.ts occupations --search-string "sygeplejerske"
+bun run tools/portal-clis/jobnet-search/src/cli.ts search --occupation http://data.star.dk/esco/occupation/56f5d45c-ce48-43ac-9720-34831a1c8302
 ```
 
 **Natural workflow: `search` → `detail`.**
@@ -132,7 +132,7 @@ CLI outputs. Use `--page` + `--per-page` to iterate through large result sets.
 ### Jobs in Copenhagen area
 
 ```bash
-bun run .agents/skills/jobnet-search/cli/src/cli.ts search \
+bun run tools/portal-clis/jobnet-search/src/cli.ts search \
   --region HovedstadenOgBornholm \
   --per-page 10 \
   --format table
@@ -141,7 +141,7 @@ bun run .agents/skills/jobnet-search/cli/src/cli.ts search \
 ### Nurse jobs nationwide
 
 ```bash
-bun run .agents/skills/jobnet-search/cli/src/cli.ts search \
+bun run tools/portal-clis/jobnet-search/src/cli.ts search \
   --search-string "sygeplejerske" \
   --work-hours FullTime \
   --duration Permanent \
@@ -153,7 +153,7 @@ bun run .agents/skills/jobnet-search/cli/src/cli.ts search \
 ### IT jobs near Aarhus within 30km
 
 ```bash
-bun run .agents/skills/jobnet-search/cli/src/cli.ts search \
+bun run tools/portal-clis/jobnet-search/src/cli.ts search \
   --search-string "udvikler" \
   --postal-code 8000 \
   --radius 30 \
@@ -164,13 +164,13 @@ bun run .agents/skills/jobnet-search/cli/src/cli.ts search \
 ### Full details of a job ad
 
 ```bash
-bun run .agents/skills/jobnet-search/cli/src/cli.ts detail 9ef43bce-d82b-4ea1-a098-7ff6520f99be --format plain
+bun run tools/portal-clis/jobnet-search/src/cli.ts detail 9ef43bce-d82b-4ea1-a098-7ff6520f99be --format plain
 ```
 
 ### Jobs sorted by application deadline (urgent first)
 
 ```bash
-bun run .agents/skills/jobnet-search/cli/src/cli.ts search \
+bun run tools/portal-clis/jobnet-search/src/cli.ts search \
   --search-string "pædagog" \
   --region OevrigeSjaelland \
   --order ApplicationDate \
@@ -180,8 +180,8 @@ bun run .agents/skills/jobnet-search/cli/src/cli.ts search \
 ### Discover occupation terms
 
 ```bash
-bun run .agents/skills/jobnet-search/cli/src/cli.ts suggestions --query "ingeniør" --limit 5
-bun run .agents/skills/jobnet-search/cli/src/cli.ts occupations --search-string "lærer" --per-page 5
+bun run tools/portal-clis/jobnet-search/src/cli.ts suggestions --query "ingeniør" --limit 5
+bun run tools/portal-clis/jobnet-search/src/cli.ts occupations --search-string "lærer" --per-page 5
 ```
 
 ---

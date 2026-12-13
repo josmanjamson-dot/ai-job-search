@@ -12,7 +12,7 @@ description: >
   "are there any <tech role> jobs in <place>", look up this freehire job posting.
 context: fork
 enabled: true  # set to false to keep this portal installed but have /scrape skip it
-allowed-tools: Bash(bun run .agents/skills/freehire-search/cli/src/cli.ts *)
+allowed-tools: Bash(bun run tools/portal-clis/freehire-search/src/cli.ts *)
 ---
 
 # freehire Search Skill
@@ -56,7 +56,7 @@ base-URL env var, `FREEHIRE_API_URL` (default `https://freehire.me`), so pointin
 it at a local instance is a one-line change:
 
 ```bash
-FREEHIRE_API_URL=http://localhost:8080 bun run .agents/skills/freehire-search/cli/src/cli.ts search -q "go"
+FREEHIRE_API_URL=http://localhost:8080 bun run tools/portal-clis/freehire-search/src/cli.ts search -q "go"
 ```
 
 Caveat: standing up the *API* is light, but keeping a *full, continuously-fresh*
@@ -76,7 +76,7 @@ at the hosted API.
 ### Search job listings
 
 ```bash
-bun run .agents/skills/freehire-search/cli/src/cli.ts search [-q "<keywords>"] [facet flags]
+bun run tools/portal-clis/freehire-search/src/cli.ts search [-q "<keywords>"] [facet flags]
 ```
 
 Key flags:
@@ -141,7 +141,7 @@ Facet filters (values come from freehire's controlled vocabularies; comma-separa
 ### Fetch full job detail
 
 ```bash
-bun run .agents/skills/freehire-search/cli/src/cli.ts detail <slug|url> [--format json|plain]
+bun run tools/portal-clis/freehire-search/src/cli.ts detail <slug|url> [--format json|plain]
 ```
 
 `slug` is the `id` from a `search` result (e.g. `golang-zensar-2bxu6dxm`). You may
@@ -158,28 +158,28 @@ just returned only re-reads a description you already have.
 
 ```bash
 # Senior backend roles, table view
-bun run .agents/skills/freehire-search/cli/src/cli.ts search -q "backend engineer" --seniority senior --limit 10 --format table
+bun run tools/portal-clis/freehire-search/src/cli.ts search -q "backend engineer" --seniority senior --limit 10 --format table
 
 # Go or Rust roles, one search (OR must be uppercase)
-bun run .agents/skills/freehire-search/cli/src/cli.ts search -q "golang OR rust" --remote remote --format table
+bun run tools/portal-clis/freehire-search/src/cli.ts search -q "golang OR rust" --remote remote --format table
 
 # Staff or principal titles only, not postings that mention them in passing
-bun run .agents/skills/freehire-search/cli/src/cli.ts search -q "title:staff engineer OR title:principal engineer" --format table
+bun run tools/portal-clis/freehire-search/src/cli.ts search -q "title:staff engineer OR title:principal engineer" --format table
 
 # Remote React roles in the EU
-bun run .agents/skills/freehire-search/cli/src/cli.ts search -q "react" --remote remote --region eu --format table
+bun run tools/portal-clis/freehire-search/src/cli.ts search -q "react" --remote remote --region eu --format table
 
 # DevOps roles in Germany posted in the last 14 days
-bun run .agents/skills/freehire-search/cli/src/cli.ts search --category devops --country DE --jobage 14 --format table
+bun run tools/portal-clis/freehire-search/src/cli.ts search --category devops --country DE --jobage 14 --format table
 
 # ML/AI roles anywhere, fully remote
-bun run .agents/skills/freehire-search/cli/src/cli.ts search -q "machine learning" --category ml_ai --remote remote --format table
+bun run tools/portal-clis/freehire-search/src/cli.ts search -q "machine learning" --category ml_ai --remote remote --format table
 
 # Descriptions as plain text instead of Markdown
-bun run .agents/skills/freehire-search/cli/src/cli.ts search -q "platform engineer" --limit 5 --description-format text
+bun run tools/portal-clis/freehire-search/src/cli.ts search -q "platform engineer" --limit 5 --description-format text
 
 # Full details for a specific job
-bun run .agents/skills/freehire-search/cli/src/cli.ts detail golang-zensar-2bxu6dxm --format plain
+bun run tools/portal-clis/freehire-search/src/cli.ts detail golang-zensar-2bxu6dxm --format plain
 ```
 
 ## Output formats

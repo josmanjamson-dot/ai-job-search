@@ -220,7 +220,7 @@ jobs:
     # The matrix is discovered, not hardcoded, so a portal CLI added in a fork
     # (the /add-portal path) gets typechecked and tested without the fork
     # having to edit this workflow - the same reason security-guards globs
-    # .agents/**/package.json instead of naming the shipped portals.
+    # tools/portal-clis/**/package.json instead of naming the shipped portals.
     name: Discover portal CLIs
     runs-on: ubuntu-latest
     outputs:
@@ -231,7 +231,7 @@ jobs:
           persist-credentials: false
       - id: list
         run: |
-          tools=$(find .agents/skills -mindepth 3 -maxdepth 3 -path '*/cli/package.json' \
+          tools=$(find tools/portal-clis -mindepth 2 -maxdepth 2 -path '*/package.json' \
             | cut -d/ -f3 | sort | jq -R . | jq -cs .)
           echo "Discovered portal CLIs: $tools"
           echo "tools=$tools" >> "$GITHUB_OUTPUT"
@@ -251,9 +251,9 @@ jobs:
           persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
       - run: bun install
-        working-directory: .agents/skills/${{ matrix.tool }}/cli
+        working-directory: tools/portal-clis/${{ matrix.tool }}
       - run: bun run typecheck
-        working-directory: .agents/skills/${{ matrix.tool }}/cli
+        working-directory: tools/portal-clis/${{ matrix.tool }}
       - name: Run fixture/mock tests when present
         # The tool name is a directory name a pull request controls, so it
         # reaches the shell as data through env, never as expanded script text.
@@ -265,7 +265,7 @@ jobs:
           else
             echo "No Bun tests found for $TOOL; skipping"
           fi
-        working-directory: .agents/skills/${{ matrix.tool }}/cli
+        working-directory: tools/portal-clis/${{ matrix.tool }}
 
   placeholder-integrity:
     name: Placeholder integrity (upstream template only)

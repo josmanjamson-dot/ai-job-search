@@ -18,7 +18,7 @@ description: >
   data engineer job, softwareudvikler job, full stack developer job danmark.
 context: fork
 enabled: false  # Danish demo portal - ships opt-in; /setup enables it when your market is Denmark, or set true here yourself
-allowed-tools: Bash(bun run .agents/skills/jobindex-search/cli/src/cli.ts *)
+allowed-tools: Bash(bun run tools/portal-clis/jobindex-search/src/cli.ts *)
 ---
 
 # Jobindex Search Skill
@@ -41,7 +41,7 @@ Invoke this skill when the user wants to:
 ### Search job listings
 
 ```bash
-bun run .agents/skills/jobindex-search/cli/src/cli.ts search --query "<text>" [flags]
+bun run tools/portal-clis/jobindex-search/src/cli.ts search --query "<text>" [flags]
 ```
 
 Key flags:
@@ -57,7 +57,7 @@ Key flags:
 ### Fetch full job detail
 
 ```bash
-bun run .agents/skills/jobindex-search/cli/src/cli.ts detail <id> [--format json|plain]
+bun run tools/portal-clis/jobindex-search/src/cli.ts detail <id> [--format json|plain]
 ```
 
 `id` is the job ID from `search` results (e.g. `h1647303`). You may also pass the full Jobindex URL. Returns the full job description, deadline, employment type, hours, and apply link.
@@ -87,7 +87,7 @@ bun run .agents/skills/jobindex-search/cli/src/cli.ts detail <id> [--format json
 ### Find Python jobs posted in the last 7 days
 
 ```bash
-bun run .agents/skills/jobindex-search/cli/src/cli.ts search \
+bun run tools/portal-clis/jobindex-search/src/cli.ts search \
   --query python \
   --jobage 7 \
   --sort date \
@@ -97,7 +97,7 @@ bun run .agents/skills/jobindex-search/cli/src/cli.ts search \
 ### Data engineer jobs in Copenhagen
 
 ```bash
-bun run .agents/skills/jobindex-search/cli/src/cli.ts search \
+bun run tools/portal-clis/jobindex-search/src/cli.ts search \
   --query "data engineer københavn" \
   --sort score \
   --format table
@@ -106,7 +106,7 @@ bun run .agents/skills/jobindex-search/cli/src/cli.ts search \
 ### Graphic designer jobs — all time, by relevance
 
 ```bash
-bun run .agents/skills/jobindex-search/cli/src/cli.ts search \
+bun run tools/portal-clis/jobindex-search/src/cli.ts search \
   --query "grafisk designer" \
   --limit 10 \
   --format table
@@ -115,7 +115,7 @@ bun run .agents/skills/jobindex-search/cli/src/cli.ts search \
 ### Full-stack developer jobs, page 2
 
 ```bash
-bun run .agents/skills/jobindex-search/cli/src/cli.ts search \
+bun run tools/portal-clis/jobindex-search/src/cli.ts search \
   --query "full stack developer" \
   --page 2 \
   --format json
@@ -124,7 +124,7 @@ bun run .agents/skills/jobindex-search/cli/src/cli.ts search \
 ### Jobs posted today for a keyword
 
 ```bash
-bun run .agents/skills/jobindex-search/cli/src/cli.ts search \
+bun run tools/portal-clis/jobindex-search/src/cli.ts search \
   --query python \
   --jobage 1 \
   --sort date \
@@ -135,13 +135,13 @@ bun run .agents/skills/jobindex-search/cli/src/cli.ts search \
 ### Get full details for a specific job
 
 ```bash
-bun run .agents/skills/jobindex-search/cli/src/cli.ts detail h1647303 --format plain
+bun run tools/portal-clis/jobindex-search/src/cli.ts detail h1647303 --format plain
 ```
 
 ### Marketing jobs in Aarhus
 
 ```bash
-bun run .agents/skills/jobindex-search/cli/src/cli.ts search \
+bun run tools/portal-clis/jobindex-search/src/cli.ts search \
   --query "marketing aarhus" \
   --jobage 30 \
   --sort date \

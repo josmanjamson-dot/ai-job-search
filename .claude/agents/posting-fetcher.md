@@ -11,7 +11,7 @@ You retrieve a single job posting for the `/apply` workflow and hand back what t
 **Fetch** using the escalation order in `.claude/skills/job-application-assistant/09-web-research.md`: installed portal CLI `detail` when the host matches a portal under `.agents/skills/` (discover them with Glob on `.agents/skills/*/SKILL.md` and read the board hosts there), then `WebFetch`, then `python3 tools/fetch_page.py '<URL>' --out "${SCRATCHPAD:?set this to the session scratchpad directory from your system prompt}/page.html"` (it enforces `robots.txt` itself; exit 1 means skip to the next rung), then `WebSearch` for the employer's own careers posting. Stop at the first rung that yields the actual posting; a listing page, a login wall, or a title alone is not a posting.
 
 **Gate** whatever you retrieved before reading it as content, with `tools/posting_guard.py`:
-- portal CLI: `bun run .agents/skills/<portal>/cli/src/cli.ts detail '<URL>' --format plain | python3 tools/posting_guard.py --text --json`
+- portal CLI: `bun run tools/portal-clis/<portal>/src/cli.ts detail '<URL>' --format plain | python3 tools/posting_guard.py --text --json`
 - `fetch_page.py` output: `python3 tools/posting_guard.py --in "${SCRATCHPAD:?}/page.html" --html --json`
 - `WebFetch` output (markdown in your context): `python3 tools/posting_guard.py --text --json <<'POSTING'` ... `POSTING`
 

@@ -43,7 +43,7 @@ class GuardRepoFixture(unittest.TestCase):
         self.gitignore = self.root / ".gitignore"
         self.write_gitignore(security_guards.REQUIRED_IGNORE_RULES)
 
-        self.manifest = self.root / ".agents" / "skills" / "example-search" / "cli" / "package.json"
+        self.manifest = self.root / "tools" / "portal-clis" / "example-search" / "package.json"
         self.manifest.parent.mkdir(parents=True)
         self.write_manifest({"name": "example-cli", "scripts": {"start": "bun run src/cli.ts"}})
 
@@ -54,7 +54,7 @@ class GuardRepoFixture(unittest.TestCase):
         self.write_skill(self.core_skill, "Read, Glob, Grep, WebFetch, Edit, Write")
         self.portal_skill = self.root / ".agents" / "skills" / "example-search" / "SKILL.md"
         self.write_skill(
-            self.portal_skill, "Bash(bun run .agents/skills/example-search/cli/src/cli.ts *)"
+            self.portal_skill, "Bash(bun run tools/portal-clis/example-search/src/cli.ts *)"
         )
         self.command = self.root / ".claude" / "commands" / "example.md"
         self.command.parent.mkdir(parents=True)
@@ -80,6 +80,7 @@ class GuardRepoFixture(unittest.TestCase):
             if isinstance(allowed_tools, str)
             else "allowed-tools:\n" + "".join(f"  - {t}\n" for t in allowed_tools)
         )
+        path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(
             "---\n"
             f"name: {path.parent.name}\n"
@@ -240,23 +241,23 @@ class SkillGrantGuardTests(GuardRepoFixture):
         self.assertIn(".claude/skills/example/SKILL.md", result.stdout.replace("\\", "/"))
 
     def test_glob_cli_grant_in_skill_fails(self):
-        self.write_skill(self.core_skill, "Read, Bash(bun run .agents/skills/*/cli/src/cli.ts *)")
+        self.write_skill(self.core_skill, "Read, Bash(bun run tools/portal-clis/*/src/cli.ts *)")
         result = run_guards(self.root)
         self.assertEqual(result.returncode, 1)
         self.assertIn("wildcard", result.stdout)
-        self.assertIn(".agents/skills/*/cli/src/cli.ts", result.stdout)
+        self.assertIn("tools/portal-clis/*/src/cli.ts", result.stdout)
 
     def test_portal_skill_may_grant_only_its_own_cli(self):
         for own in (
-            "Bash(bun run .agents/skills/example-search/cli/src/cli.ts *)",
-            "Bash(bun run .agents/skills/example-search/cli/src/cli.ts:*)",
+            "Bash(bun run tools/portal-clis/example-search/src/cli.ts *)",
+            "Bash(bun run tools/portal-clis/example-search/src/cli.ts:*)",
         ):
             with self.subTest(own=own):
                 self.write_skill(self.portal_skill, own)
                 result = run_guards(self.root)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.write_skill(
-            self.portal_skill, "Bash(bun run .agents/skills/other-search/cli/src/cli.ts *)"
+            self.portal_skill, "Bash(bun run tools/portal-clis/other-search/src/cli.ts *)"
         )
         result = run_guards(self.root)
         self.assertEqual(result.returncode, 1)
@@ -267,7 +268,7 @@ class SkillGrantGuardTests(GuardRepoFixture):
         # nothing else"; the guard has to make that true.
         self.write_skill(
             self.portal_skill,
-            "Read, Edit, Bash(bun run .agents/skills/example-search/cli/src/cli.ts *)",
+            "Read, Edit, Bash(bun run tools/portal-clis/example-search/src/cli.ts *)",
         )
         result = run_guards(self.root)
         self.assertEqual(result.returncode, 1)
@@ -299,7 +300,7 @@ class SkillGrantGuardTests(GuardRepoFixture):
         # Per-portal grants live in settings.json; a core skill naming one would
         # hardcode a portal and bypass the settings allowlist.
         self.write_skill(
-            self.core_skill, "Bash(bun run .agents/skills/example-search/cli/src/cli.ts *)"
+            self.core_skill, "Bash(bun run tools/portal-clis/example-search/src/cli.ts *)"
         )
         result = run_guards(self.root)
         self.assertEqual(result.returncode, 1)
@@ -511,10 +512,11 @@ class HookGuardTests(GuardRepoFixture):
     def test_allowlisted_hook_passes(self):
         command = "SessionStart:echo reviewed"
         guard = self.root / "tools" / "security_guards.py"
+        dashboard_hook = '    \'PostToolUse:python "$CLAUDE_PROJECT_DIR/tools/refresh_dashboard.py" --hook\','
         guard.write_text(
             guard.read_text(encoding="utf-8").replace(
-                "ALLOWED_HOOKS: set[str] = set()",
-                f"ALLOWED_HOOKS: set[str] = {{{command!r}}}",
+                dashboard_hook,
+                f"    {command!r},",
             ),
             encoding="utf-8",
         )

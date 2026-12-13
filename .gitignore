@@ -25,6 +25,7 @@ salary_data.json
 # its own directory, so these land at .claude/skills/job-scraper/job_scraper/*.
 # A rooted `job_scraper/...` pattern silently fails to match them.
 **/job_scraper/seen_jobs.json
+**/job_scraper/seen_jobs.*.json
 **/job_scraper/notion_sync.json
 **/job_scraper/*.md
 *_BehavioralReport.pdf
@@ -85,6 +86,9 @@ documents/postings/**
 # in documents/applications/<company>_<role>/, covered above. Kept because
 # tools/security_guards.py pins it in REQUIRED_IGNORE_RULES.
 documents/interview/**
+# Consolidated personal profile brief (contact details, pay floor, applications)
+documents/profile_brief.md
+documents/landing/private/**
 !documents/**/.gitkeep
 
 # Personal job search tracking
@@ -117,5 +121,25 @@ company_research/*.json
 .agents/**/*.log
 .agents/usage/
 
+# Local tool/cache/debug artifacts - never ship
+.playwright-mcp/
+.taste-skill/
+.testtmp/
+
+# Local handoff/archive and personal workspace artifacts.
+# tools/portal-clis/ is intentionally NOT ignored: the relocated portal CLIs
+# must be committed. Do not add a broad `tools/` or `tools/portal-clis/` rule.
+AGENT_HANDOFF.md
+.claude/pipeline-archivo/
+documents/firma-email/
+documents/landing/**
+documents/scripts/
+documents/diagramas/
+
+# Personalized skill extracts: candidate provenance/todo, not framework docs.
+.claude/skills/job-application-assistant/01-changelog.md
+.claude/skills/job-application-assistant/07-todo.md
+
 # Brainstorm mockups (superpowers visual companion) - never ship
 .superpowers/
+documents/exports/
